@@ -1,184 +1,164 @@
 import React, { useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
-import { 
-  StyleSheet, 
-  Text, 
-  View, 
-  TextInput, 
-  TouchableOpacity, 
-  ScrollView,
-  Alert 
+import {
+  View,
+  TextInput,
+  FlatList,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Keyboard,
+  Alert,
 } from 'react-native';
 
-export default function App() {
-  const [inputText, setInputText] = useState('');
-  const [displayText, setDisplayText] = useState('');
-  const [showDisplay, setShowDisplay] = useState(false);
+type Task = {
+  id: string;
+  text: string;
+};
 
-  const handleSend = () => {
-    if (inputText.trim() === '') {
-      Alert.alert('Atenção', 'Por favor, digite algo antes de enviar!');
+const App = () => {
+  const [taskText, setTaskText] = useState('');
+  const [tasks, setTasks] = useState<Task[]>([]);
+
+  const handleAddTask = () => {
+    if (taskText.trim() === '') {
+      Alert.alert('Erro', 'Por favor, digite uma tarefa');
       return;
     }
-    
-    setDisplayText(inputText);
-    setShowDisplay(true);
-    setInputText('');
+
+    const newTask: Task = {
+      id: Date.now().toString(),
+      text: taskText.trim(),
+    };
+
+    // Adiciona a nova tarefa no topo da lista
+    setTasks([newTask, ...tasks]);
+    setTaskText('');
+    Keyboard.dismiss();
   };
 
-  const handleBack = () => {
-    setShowDisplay(false);
+  const handleKeyPress = ({ nativeEvent }: any) => {
+    if (nativeEvent.key === 'Enter') {
+      handleAddTask();
+    }
   };
 
-  // TELA DE EXIBIÇÃO DA MENSAGEM
-  if (showDisplay) {
-    const wordCount = displayText.trim() ? displayText.trim().split(/\s+/).length : 0;
-    
-    return (
-      <View style={styles.container}>
-        <Text style={styles.title}>Mensagem Recebida</Text>
-        
-        <ScrollView style={styles.messageContainer}>
-          <Text style={styles.messageText}>{displayText}</Text>
-        </ScrollView>
-        
-        <View style={styles.infoContainer}>
-          <Text style={styles.infoText}>📊 Caracteres: {displayText.length}</Text>
-          <Text style={styles.infoText}>📝 Palavras: {wordCount}</Text>
-        </View>
-        
-        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-          <Text style={styles.backButtonText}>← Voltar</Text>
-        </TouchableOpacity>
-        
-        <StatusBar style="auto" />
-      </View>
-    );
-  }
-
-  // TELA PRINCIPAL COM INPUT
-  return (
-    <View style={styles.container}>
-      
-      <TextInput
-        style={styles.input}
-        placeholder="Digite sua mensagem aqui..."
-        placeholderTextColor="#999"
-        value={inputText}
-        onChangeText={setInputText}
-        multiline
-        numberOfLines={4}
-        maxLength={500}
-      />
-      
-      <Text style={styles.charCount}>
-        {inputText.length}/500 caracteres
-      </Text>
-      
-      <TouchableOpacity
-        style={[
-          styles.button,
-          inputText.trim() === '' && styles.buttonDisabled
-        ]}
-        onPress={handleSend}
-        disabled={inputText.trim() === ''}
-      >
-        <Text style={styles.buttonText}>Send</Text>
-      </TouchableOpacity>
-      
-      <StatusBar style="auto" />
+  const renderTaskItem = ({ item }: { item: Task }) => (
+    <View style={styles.taskItem}>
+      <Text style={styles.taskText}>{item.text}</Text>
     </View>
   );
-}
+
+  return (
+    <View style={styles.container}>
+      {/* View do TextInput (EditText) */}
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={styles.textInput}
+          value={taskText}
+          onChangeText={setTaskText}
+          placeholder="Digite uma nova tarefa..."
+          placeholderTextColor="#999"
+          onSubmitEditing={handleAddTask}
+          onKeyPress={handleKeyPress}
+          returnKeyType="done"
+        />
+        <TouchableOpacity style={styles.addButton} onPress={handleAddTask}>
+          <Text style={styles.addButtonText}>Adicionar</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* View da Lista (ListView) */}
+      <View style={styles.listContainer}>
+        <FlatList
+          data={tasks}
+          renderItem={renderTaskItem}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>Nenhuma tarefa adicionada</Text>
+          }
+        />
+      </View>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#181818ff',
-    padding: 20,
-    justifyContent: 'center',
+    backgroundColor: '#f5f5f5',
+    paddingTop: 50,
+    paddingHorizontal: 20,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 40,
-    color: '#333',
+  inputContainer: {
+    flexDirection: 'row',
+    marginBottom: 20,
+    alignItems: 'center',
   },
-  input: {
-    backgroundColor: '#f8f8f8',
+  textInput: {
+    flex: 1,
+    height: 50,
+    backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#ddd',
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 8,
+    paddingHorizontal: 15,
     fontSize: 16,
-    minHeight: 120,
-    textAlignVertical: 'top',
-    marginBottom: 10,
+    marginRight: 10,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  addButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  listContainer: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    padding: 10,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  taskItem: {
+    backgroundColor: '#f8f8f8',
+    padding: 15,
+    marginVertical: 5,
+    borderRadius: 6,
+    borderLeftWidth: 4,
+    borderLeftColor: '#007AFF',
+  },
+  taskText: {
+    fontSize: 16,
     color: '#333',
   },
-  charCount: {
-    textAlign: 'right',
-    color: '#666',
-    marginBottom: 30,
-    fontSize: 14,
-  },
-  button: {
-    backgroundColor: '#00ff51ff',
-    padding: 18,
-    borderRadius: 12,
-    alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  buttonDisabled: {
-    backgroundColor: '#ccc',
-  },
-  buttonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  messageContainer: {
-    flex: 1,
-    backgroundColor: '#272626ff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-  },
-  messageText: {
+  emptyText: {
+    textAlign: 'center',
     fontSize: 16,
-    lineHeight: 24,
-    color: '#ffffffff',
-  },
-  infoContainer: {
-    backgroundColor: '#e3f2fd',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: '#2196F3',
-  },
-  infoText: {
-    fontSize: 15,
-    color: '#1565C0',
-    marginBottom: 6,
-    fontWeight: '500',
-  },
-  backButton: {
-    backgroundColor: '#04f919ff',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  backButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
+    color: '#999',
+    marginTop: 50,
   },
 });
+
+export default App;
